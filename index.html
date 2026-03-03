@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Такси</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --success: #3fb950;
+      --economy: #f0883e;
+      --comfort: #a371f7;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    body.TelegramTheme {
+      background: var(--tg-theme-bg-color, var(--bg));
+      color: var(--tg-theme-text-color, var(--text));
+    }
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 32px;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease;
+    }
+    .screen.active {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* ========== Screen 1: Главная + карта ========== */
+    .header {
+      text-align: center;
+      padding: 12px 0 20px;
+    }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .map-placeholder {
+      flex: 1;
+      min-height: 280px;
+      background: linear-gradient(180deg, #1a2332 0%, #0d1117 100%);
+      border-radius: 20px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .map-placeholder::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(88, 166, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 166, 255, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .map-placeholder .pin {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      background: var(--accent);
+      border-radius: 50% 50% 50% 0;
+      transform: translate(-50%, -100%) rotate(-45deg);
+      box-shadow: 0 4px 12px rgba(88, 166, 255, 0.4);
+    }
+    .map-placeholder .label {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .btn {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+    }
+    /* ========== Screen 2: Адреса ========== */
+    .back-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .back-bar:active { opacity: 0.7; }
+    .back-bar svg {
+      width: 20px;
+      height: 20px;
+    }
+    .page-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      letter-spacing: -0.02em;
+    }
+    .field {
+      margin-bottom: 16px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input::placeholder {
+      color: var(--text-muted);
+    }
+    .field input:focus {
+      border-color: var(--accent);
+    }
+    .btn-block {
+      margin-top: 28px;
+    }
+    /* ========== Screen 3: Тариф ========== */
+    .tariff-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tariff-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .tariff-card.selected {
+      border-color: var(--accent);
+      background: rgba(88, 166, 255, 0.08);
+    }
+    .tariff-card.economy.selected { border-color: var(--economy); background: rgba(240, 136, 62, 0.08); }
+    .tariff-card.comfort.selected { border-color: var(--comfort); background: rgba(163, 113, 247, 0.08); }
+    .tariff-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+    .tariff-card.economy .tariff-icon { background: rgba(240, 136, 62, 0.2); }
+    .tariff-card.comfort .tariff-icon { background: rgba(163, 113, 247, 0.2); }
+    .tariff-info h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .tariff-info p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    /* ========== Screen 4: Жду машину ========== */
+    .waiting-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 0;
+    }
+    .waiting-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(88, 166, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin-bottom: 24px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.9; }
+    }
+    .waiting-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .waiting-timer {
+      font-size: 2.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .waiting-hint {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+    }
+    .order-summary {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: left;
+      margin-bottom: 24px;
+    }
+    .order-summary .row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.9rem;
+    }
+    .order-summary .row span:last-child {
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Screen 1: Главная с картой -->
+  <div id="screen1" class="screen active">
+    <div class="header">
+      <h1>Такси</h1>
+    </div>
+    <div class="map-placeholder">
+      <div class="pin"></div>
+      <span class="label">Карта</span>
+    </div>
+    <button type="button" class="btn" id="btnOrder">Заказать такси</button>
+  </div>
+
+  <!-- Screen 2: Адреса -->
+  <div id="screen2" class="screen">
+    <div class="back-bar" id="backTo1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Назад
+    </div>
+    <h2 class="page-title">Где вы? Куда едем?</h2>
+    <div class="field">
+      <label>Откуда</label>
+      <input type="text" id="fromAddress" placeholder="Адрес отправления">
+    </div>
+    <div class="field">
+      <label>Куда</label>
+      <input type="text" id="toAddress" placeholder="Адрес назначения">
+    </div>
+    <button type="button" class="btn btn-block" id="btnToTariff">Далее</button>
+  </div>
+
+  <!-- Screen 3: Тариф -->
+  <div id="screen3" class="screen">
+    <div class="back-bar" id="backTo2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Назад
+    </div>
+    <h2 class="page-title">Выбор тарифа</h2>
+    <div class="tariff-cards">
+      <div class="tariff-card economy" data-tariff="economy">
+        <div class="tariff-icon">🚗</div>
+        <div class="tariff-info">
+          <h3>Эконом</h3>
+          <p>Бюджетная поездка</p>
+        </div>
+      </div>
+      <div class="tariff-card comfort" data-tariff="comfort">
+        <div class="tariff-icon">✨</div>
+        <div class="tariff-info">
+          <h3>Комфорт</h3>
+          <p>Удобный автомобиль</p>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-block" id="btnToWaiting" style="margin-top: 24px;">Подтвердить</button>
+  </div>
+
+  <!-- Screen 4: Жду машину -->
+  <div id="screen4" class="screen">
+    <div class="back-bar" id="backTo3">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Назад
+    </div>
+    <div class="waiting-content">
+      <div class="waiting-icon">🚕</div>
+      <h2 class="waiting-title">Жду машину</h2>
+      <div class="waiting-timer" id="timer">0:00</div>
+      <p class="waiting-hint">Водитель уже в пути</p>
+      <div class="order-summary" id="orderSummary">
+        <div class="row"><span>Откуда</span><span id="sumFrom">—</span></div>
+        <div class="row"><span>Куда</span><span id="sumTo">—</span></div>
+        <div class="row"><span>Тариф</span><span id="sumTariff">—</span></div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-secondary" id="btnCancel">Отменить заказ</button>
+  </div>
+
+  <script>
+    (function() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        document.body.classList.add('TelegramTheme');
+      }
+
+      const state = {
+        from: '',
+        to: '',
+        tariff: 'economy',
+        tariffLabel: 'Эконом',
+        startTime: null,
+        timerInterval: null
+      };
+
+      function showScreen(num) {
+        document.querySelectorAll('.screen').forEach((el, i) => {
+          el.classList.toggle('active', i + 1 === num);
+        });
+      }
+
+      document.getElementById('btnOrder').onclick = () => showScreen(2);
+      document.getElementById('backTo1').onclick = () => showScreen(1);
+      document.getElementById('backTo2').onclick = () => showScreen(2);
+      document.getElementById('backTo3').onclick = () => showScreen(3);
+
+      document.getElementById('btnToTariff').onclick = () => {
+        state.from = document.getElementById('fromAddress').value.trim();
+        state.to = document.getElementById('toAddress').value.trim();
+        if (!state.from || !state.to) {
+          if (tg) tg.showAlert('Укажите оба адреса');
+          else alert('Укажите оба адреса');
+          return;
+        }
+        showScreen(3);
+      };
+
+      document.querySelectorAll('.tariff-card').forEach(card => {
+        card.onclick = () => {
+          document.querySelectorAll('.tariff-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          state.tariff = card.dataset.tariff;
+          state.tariffLabel = card.querySelector('h3').textContent;
+        };
+      });
+      document.querySelector('.tariff-card.economy').classList.add('selected');
+
+      document.getElementById('btnToWaiting').onclick = () => {
+        showScreen(4);
+        document.getElementById('sumFrom').textContent = state.from;
+        document.getElementById('sumTo').textContent = state.to;
+        document.getElementById('sumTariff').textContent = state.tariffLabel;
+        state.startTime = Date.now();
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(updateTimer, 1000);
+        updateTimer();
+      };
+
+      function updateTimer() {
+        if (!state.startTime) return;
+        const sec = Math.floor((Date.now() - state.startTime) / 1000);
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+      }
+
+      document.getElementById('btnCancel').onclick = () => {
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        if (tg) tg.showConfirm('Отменить заказ?', (ok) => { if (ok) showScreen(1); });
+        else if (confirm('Отменить заказ?')) showScreen(1);
+      };
+
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        tg.MainButton?.hide();
+      }
+    })();
+  </script>
+</body>
+</html>
